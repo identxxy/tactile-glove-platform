@@ -74,6 +74,18 @@ function heatColor(value: number, ceiling: number) {
   return `rgb(${Math.round(7 + p * 244)} ${Math.round(207 - p * 55)} ${Math.round(178 - p * 126)})`;
 }
 
+function runningOnLinux() {
+  return typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
+}
+
+function serialErrorMessage(error: unknown, prefix: string) {
+  const message = error instanceof Error ? error.message : "未知错误";
+  if (runningOnLinux()) {
+    return `${prefix}：${message}。请确认当前用户属于 dialout 组，并已为 VID 0483 / PID 5740 配置 udev 权限。`;
+  }
+  return `${prefix}：${message}`;
+}
+
 export default function Home() {
   const [values, setValues] = useState(EMPTY_VALUES);
   const [connected, setConnected] = useState(false);
@@ -258,18 +270,18 @@ export default function Home() {
       const info = port.getInfo();
       setStatus(
         info.usbVendorId === 0x0483
-          ? "墨现手套已连接 · COM5 / STM32 CDC"
+          ? `墨现手套已连接 · ${runningOnLinux() ? "Linux / " : ""}STM32 USB CDC`
           : "串口设备已连接",
       );
       void readLoop(port).catch((error: unknown) => {
         if (keepReadingRef.current) {
-          setStatus(`读取中断：${error instanceof Error ? error.message : "未知错误"}`);
+          setStatus(serialErrorMessage(error, "读取中断"));
         }
         setConnected(false);
       });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "未知错误";
-      setStatus(message.includes("No port selected") ? "已取消设备选择" : `连接失败：${message}`);
+      const cancelled = error instanceof DOMException && error.name === "NotFoundError";
+      setStatus(cancelled ? "已取消设备选择" : serialErrorMessage(error, "连接失败"));
     } finally {
       setConnecting(false);
     }
@@ -392,7 +404,7 @@ export default function Home() {
         <div className="brand-block">
           <div className="brand-mark">MX</div>
           <div>
-            <p className="eyebrow">MATRIX TACTILE LAB</p>
+            <p className="eyebrow">MATRIX TACTILE LAB <span className="version-chip">v0.1.0</span></p>
             <h1>触觉数采工作台</h1>
           </div>
         </div>

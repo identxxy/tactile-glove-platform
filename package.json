@@ -1,6 +1,8 @@
 {
-  "name": "site-creator-vinext-starter",
+  "name": "matrix-tactile",
   "version": "0.1.0",
+  "description": "Cross-platform pressure visualization and recording for Matrix tactile data gloves.",
+  "repository": "https://github.com/identxxy/matrix-tactile",
   "private": true,
   "engines": {
     "node": ">=22.13.0"

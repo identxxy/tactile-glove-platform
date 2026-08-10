@@ -45,6 +45,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(8, 185, 142,
   font-weight: 800; letter-spacing: -0.06em; box-shadow: 0 9px 20px rgba(20, 47, 66, 0.18);
 }
 .eyebrow, .section-kicker { margin: 0 0 4px; color: var(--green-dark); font-size: 11px; font-weight: 800; letter-spacing: 0.14em; }
+.version-chip { display: inline-block; margin-left: 6px; padding: 2px 6px; border-radius: 999px; background: rgba(8,185,142,.11); font-family: var(--font-geist-mono); font-size: 9px; letter-spacing: .04em; vertical-align: 1px; }
 .brand-block h1 { margin: 0; font-size: 24px; letter-spacing: -0.03em; }
 .connection-pill { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.74); padding: 9px 14px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #a7b1b7; }
