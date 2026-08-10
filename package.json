@@ -1,8 +1,8 @@
 {
-  "name": "matrix-tactile",
-  "version": "0.1.0",
-  "description": "Cross-platform pressure visualization and recording for Matrix tactile data gloves.",
-  "repository": "https://github.com/identxxy/matrix-tactile",
+  "name": "tactile-glove-platform",
+  "version": "0.2.0",
+  "description": "Cross-platform pressure visualization and recording for Matrix and Huaweike tactile gloves.",
+  "repository": "https://github.com/identxxy/tactile-glove-platform",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -11,7 +11,7 @@
     "dev": "vinext dev",
     "build": "vinext build",
     "start": "vinext start",
-    "test": "vinext build && node --test tests/rendered-html.test.mjs",
+    "test": "vinext build && node --test tests/protocols.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate"
   },

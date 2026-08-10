@@ -1,1 +1,2 @@
+# Known Matrix STM32 USB CDC device. Huaweike users normally only need dialout group access.
 SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", MODE="0660", GROUP="dialout", TAG+="uaccess"

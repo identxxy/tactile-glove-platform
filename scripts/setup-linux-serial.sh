@@ -18,8 +18,8 @@ if [[ -z "${login_user}" || "${login_user}" == "root" ]]; then
 fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-rule_source="${script_dir}/99-matrix-tactile.rules"
-rule_target="/etc/udev/rules.d/99-matrix-tactile.rules"
+rule_source="${script_dir}/99-tactile-glove-platform.rules"
+rule_target="/etc/udev/rules.d/99-tactile-glove-platform.rules"
 
 if ! getent group dialout >/dev/null; then
   groupadd dialout
@@ -30,5 +30,5 @@ usermod -aG dialout "${login_user}"
 udevadm control --reload-rules
 udevadm trigger
 
-echo "Matrix Tactile serial permissions installed for ${login_user}."
+echo "Tactile Glove Platform serial permissions installed for ${login_user}."
 echo "Unplug and reconnect the glove, then sign out and sign back in before opening Chrome."

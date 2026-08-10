@@ -72,6 +72,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(8, 185, 142,
 .heat-cell { aspect-ratio: 1 / .72; min-height: 18px; display: grid; place-items: center; border-radius: 3px; color: rgba(15,34,46,.76); font-family: var(--font-geist-mono); font-size: clamp(6px, .63vw, 10px); transition: background-color 80ms linear, transform 80ms linear; user-select: none; }
 .heat-cell.active { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
 .heat-cell.inactive { box-shadow: inset 0 0 0 1px rgba(23,48,63,.035); }
+.heat-cell.compact { aspect-ratio: 1; min-height: 16px; font-size: clamp(6px, .55vw, 9px); }
 .heat-cell[style*="rgb(7"], .heat-cell[style*="rgb(8"], .heat-cell[style*="rgb(9"] { color: white; }
 .color-key { display: grid; grid-template-columns: 20px minmax(120px, 240px) 34px auto; justify-content: end; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font: 10px var(--font-geist-mono); }
 .color-key .gradient { height: 8px; border-radius: 20px; background: linear-gradient(90deg, #e5eaee, #205b87, #07cfb2, #f19834); }
@@ -82,6 +83,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(8, 185, 142,
 .mini-state { border-radius: 999px; padding: 5px 8px; background: #edf0f1; color: #89949a; font: 700 9px var(--font-geist-mono); letter-spacing: .08em; }
 .mini-state.online { color: var(--green-dark); background: rgba(8,185,142,.11); }
 .status-copy { min-height: 38px; margin: 18px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.model-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.model-selector button { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); background: #f5f7f7; cursor: pointer; transition: border-color .15s ease, background .15s ease, color .15s ease; }
+.model-selector button.selected { color: var(--green-dark); border-color: rgba(8,185,142,.4); background: rgba(8,185,142,.08); box-shadow: inset 0 0 0 1px rgba(8,185,142,.08); }
+.model-selector button:disabled { cursor: not-allowed; opacity: .72; }
+.model-selector strong { font-size: 13px; }
+.model-selector small { font: 10px var(--font-geist-mono); }
+.model-hint { margin: -6px 0 13px; padding: 9px 10px; border-radius: 10px; color: #6f7c84; background: #f1f4f5; font-size: 10px; line-height: 1.5; }
 .button-row, .record-actions { display: grid; gap: 9px; }
 .button { border: 0; min-height: 43px; border-radius: 12px; padding: 10px 14px; font-weight: 750; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease; }
 .button:hover:not(:disabled) { transform: translateY(-1px); }
@@ -96,6 +104,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(8, 185, 142,
 .device-details div:last-child { border-right: 0; }
 .device-details dt { color: #8a959b; font-size: 9px; }
 .device-details dd { margin: 5px 0 0; font: 700 11px var(--font-geist-mono); }
+
+.huaweike-layout { display: grid; grid-template-columns: repeat(5, minmax(88px, 1fr)); gap: 12px; margin-top: 24px; align-items: start; }
+.part-card { padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: #f7f9f9; }
+.part-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.part-card header strong { font-size: 12px; }
+.part-card header span { color: var(--muted); font: 9px var(--font-geist-mono); }
+.part-card.palm { grid-column: 1 / -1; width: min(100%, 710px); justify-self: center; padding: 13px; }
+.part-heatmap { display: grid; gap: 3px; padding: 4px; border-radius: 9px; background: #e9eef0; }
 
 .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .metric-grid article { min-height: 110px; border-radius: 17px; padding: 15px; display: flex; flex-direction: column; }
@@ -132,6 +148,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(8, 185, 142,
   .threshold-control { grid-template-columns: auto 70px 25px; }
   .finger-legend { min-width: 620px; }
   .heatmap-wrap { min-width: 650px; }
+  .huaweike-layout { min-width: 650px; }
   .heat-cell { font-size: 7px; }
   .control-panel { grid-template-columns: 1fr; }
 }
