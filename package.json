@@ -1,6 +1,6 @@
 {
   "name": "tactile-glove-platform",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Cross-platform pressure visualization and recording for Matrix and Huaweike tactile gloves.",
   "repository": "https://github.com/identxxy/tactile-glove-platform",
   "private": true,

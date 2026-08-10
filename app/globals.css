@@ -99,7 +99,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(8, 185, 142,
 .button.record { color: white; background: var(--green-dark); box-shadow: 0 8px 18px rgba(0,126,105,.18); }
 .button.stop { color: white; background: var(--orange); box-shadow: 0 8px 18px rgba(242,111,61,.2); }
 .button.ghost { color: #53636d; background: #f0f3f4; }
-.device-details { margin: 16px 0 0; padding-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+.device-details { margin: 16px 0 0; padding-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
 .device-details div { text-align: center; border-right: 1px solid var(--line); }
 .device-details div:last-child { border-right: 0; }
 .device-details dt { color: #8a959b; font-size: 9px; }

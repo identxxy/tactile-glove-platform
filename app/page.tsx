@@ -14,6 +14,10 @@ type SerialReader = ReadableStreamDefaultReader<Uint8Array>;
 type SerialPortLike = {
   readable: ReadableStream<Uint8Array> | null;
   open(options: { baudRate: number; bufferSize?: number }): Promise<void>;
+  setSignals?(signals: {
+    dataTerminalReady?: boolean;
+    requestToSend?: boolean;
+  }): Promise<void>;
   close(): Promise<void>;
   getInfo(): SerialPortInfo;
 };
@@ -99,6 +103,7 @@ export default function Home() {
   const [fps, setFps] = useState(0);
   const [frameTotal, setFrameTotal] = useState(0);
   const [checksumErrors, setChecksumErrors] = useState(0);
+  const [receivedBytes, setReceivedBytes] = useState(0);
   const [dataType, setDataType] = useState("--");
   const [recordFrames, setRecordFrames] = useState(0);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -115,6 +120,8 @@ export default function Home() {
   const rateFramesRef = useRef(0);
   const totalFramesRef = useRef(0);
   const checksumErrorsRef = useRef(0);
+  const receivedBytesRef = useRef(0);
+  const lastByteUiRef = useRef(0);
 
   const recordingRef = useRef(false);
   const recordStartRef = useRef(0);
@@ -205,6 +212,16 @@ export default function Home() {
       while (keepReadingRef.current) {
         const { value, done } = await reader.read();
         if (done || !value) break;
+        const previousBytes = receivedBytesRef.current;
+        receivedBytesRef.current += value.byteLength;
+        const byteNow = performance.now();
+        if (previousBytes === 0) {
+          setStatus(`${GLOVE_SPECS[model].label}已连接 · 正在接收数据`);
+        }
+        if (previousBytes === 0 || byteNow - lastByteUiRef.current >= 200) {
+          lastByteUiRef.current = byteNow;
+          setReceivedBytes(receivedBytesRef.current);
+        }
         const result = parser.push(value);
         if (result.checksumErrors) {
           checksumErrorsRef.current += result.checksumErrors;
@@ -226,8 +243,10 @@ export default function Home() {
     latestValuesRef.current = blank;
     totalFramesRef.current = 0;
     checksumErrorsRef.current = 0;
+    receivedBytesRef.current = 0;
     setFrameTotal(0);
     setChecksumErrors(0);
+    setReceivedBytes(0);
     setDataType("--");
     setFps(0);
     setRecordFrames(0);
@@ -248,11 +267,26 @@ export default function Home() {
         : undefined;
       const port = await navigator.serial.requestPort(requestOptions);
       await port.open({ baudRate: spec.baudRate, bufferSize: 1024 * 1024 });
+      if (port.setSignals) {
+        try {
+          await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+        } catch {
+          // Some USB CDC implementations do not expose modem control signals.
+        }
+      }
       portRef.current = port;
       keepReadingRef.current = true;
+      receivedBytesRef.current = 0;
+      lastByteUiRef.current = 0;
+      setReceivedBytes(0);
       rateStartRef.current = performance.now();
       rateFramesRef.current = 0;
       setConnected(true);
+      window.setTimeout(() => {
+        if (portRef.current === port && keepReadingRef.current && receivedBytesRef.current === 0) {
+          setStatus(`${spec.label}已连接 · 尚未收到原始字节，请确认手套已上电并使用数据线`);
+        }
+      }, 1800);
       setStatus(`${spec.label}已连接 · ${runningOnLinux() ? "Linux / " : ""}USB Serial`);
       void readLoop(port, gloveModel).catch((error: unknown) => {
         if (keepReadingRef.current) setStatus(serialErrorMessage(error, "读取中断"));
@@ -351,8 +385,10 @@ export default function Home() {
     const blank = emptyValues(gloveModel);
     totalFramesRef.current = 0;
     checksumErrorsRef.current = 0;
+    receivedBytesRef.current = 0;
     setFrameTotal(0);
     setChecksumErrors(0);
+    setReceivedBytes(0);
     setRecordFrames(0);
     setRecordSeconds(0);
     setValues(blank);
@@ -394,7 +430,7 @@ export default function Home() {
         <div className="brand-block">
           <div className="brand-mark">TG</div>
           <div>
-            <p className="eyebrow">TACTILE GLOVE PLATFORM <span className="version-chip">v0.2.0</span></p>
+            <p className="eyebrow">TACTILE GLOVE PLATFORM <span className="version-chip">v0.2.1</span></p>
             <h1>触觉手套采集平台</h1>
           </div>
         </div>
@@ -501,6 +537,7 @@ export default function Home() {
               <div><dt>帧长度</dt><dd>{spec.frameLabel}</dd></div>
               <div><dt>数据类型</dt><dd>{dataType}</dd></div>
               <div><dt>校验 / 错误</dt><dd>{spec.checksumLabel} · {checksumErrors}</dd></div>
+              <div><dt>原始接收</dt><dd>{receivedBytes.toLocaleString()} B</dd></div>
             </dl>
           </section>
 
