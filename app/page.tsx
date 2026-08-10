@@ -410,6 +410,21 @@ export default function Home() {
               <h2>23 × 20 传感阵列</h2>
             </div>
             <div className="view-options">
+              <label className="threshold-control">
+                <span>活跃点阈值</span>
+                <input
+                  type="range"
+                  min="1"
+                  max="255"
+                  value={activeThreshold}
+                  onChange={(event) => {
+                    const threshold = Number(event.target.value);
+                    setActiveThreshold(threshold);
+                    if (threshold > scaleMax) setScaleMax(threshold);
+                  }}
+                />
+                <output>{activeThreshold}</output>
+              </label>
               <label className="toggle-label">
                 <input
                   type="checkbox"
@@ -438,20 +453,23 @@ export default function Home() {
           <div className="heatmap-wrap">
             <div className="row-axis"><span>440</span><span>掌心 / 手指点位</span><span>0</span></div>
             <div className="heatmap" aria-label="压力传感器热力图">
-              {displayedPoints.map(({ point, value }) => (
-                <div
-                  className={`heat-cell ${value >= activeThreshold ? "active" : ""}`}
-                  key={point}
-                  style={{ backgroundColor: heatColor(value, scaleMax) }}
-                  title={`点位 ${point} · ADC ${value}`}
-                >
-                  {showNumbers && <span>{value}</span>}
-                </div>
-              ))}
+              {displayedPoints.map(({ point, value }) => {
+                const isActive = value >= activeThreshold;
+                return (
+                  <div
+                    className={`heat-cell ${isActive ? "active" : "inactive"}`}
+                    key={point}
+                    style={{ backgroundColor: isActive ? heatColor(value, scaleMax) : "transparent" }}
+                    title={isActive ? `点位 ${point} · ADC ${value}` : `点位 ${point} · 未达到阈值`}
+                  >
+                    {showNumbers && isActive && <span>{value}</span>}
+                  </div>
+                );
+              })}
             </div>
           </div>
           <div className="color-key">
-            <span>0</span><div className="gradient" /><span>{scaleMax}+</span>
+            <span>{activeThreshold}</span><div className="gradient" /><span>{scaleMax}+</span>
             <small>ADC 原始值</small>
           </div>
         </div>
@@ -515,13 +533,6 @@ export default function Home() {
             <p className="save-note">记录格式为 CSV，包含时间戳、统计值和全部 460 个点位。Chrome / Edge 会直接持续写入所选文件。</p>
           </section>
 
-          <section className="threshold-card">
-            <label>
-              <span>活跃点阈值</span>
-              <strong>{activeThreshold}</strong>
-              <input type="range" min="1" max="100" value={activeThreshold} onChange={(event) => setActiveThreshold(Number(event.target.value))} />
-            </label>
-          </section>
         </aside>
       </section>
     </main>
