@@ -93,6 +93,64 @@ function serialErrorMessage(error: unknown, prefix: string) {
   return `${prefix}：${message}`;
 }
 
+const BRIDGE_URL = "ws://127.0.0.1:8765";
+
+// Firefox 等浏览器没有 Web Serial API，改走本地串口桥
+// （scripts/glove-ws-bridge.py），把 WebSocket 包装成 SerialPortLike。
+function createBridgePort(): SerialPortLike {
+  let socket: WebSocket | null = null;
+  let stream: ReadableStream<Uint8Array> | null = null;
+  return {
+    get readable() {
+      return stream;
+    },
+    async open() {
+      const ws = new WebSocket(BRIDGE_URL);
+      ws.binaryType = "arraybuffer";
+      socket = ws;
+      await new Promise<void>((resolve, reject) => {
+        ws.onopen = () => resolve();
+        ws.onerror = () =>
+          reject(new Error(`无法连接本地串口桥 ${BRIDGE_URL}，请先运行 scripts/glove-ws-bridge.py`));
+      });
+      stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          ws.onmessage = (event) => {
+            if (typeof event.data === "string") {
+              try {
+                const info = JSON.parse(event.data) as { error?: string };
+                if (info.error) controller.error(new Error(info.error));
+              } catch {
+                // ignore non-JSON text frames
+              }
+              return;
+            }
+            controller.enqueue(new Uint8Array(event.data as ArrayBuffer));
+          };
+          ws.onclose = () => {
+            try {
+              controller.close();
+            } catch {
+              // stream may already be errored or closed
+            }
+          };
+        },
+        cancel() {
+          ws.close();
+        },
+      });
+    },
+    async close() {
+      socket?.close();
+      socket = null;
+      stream = null;
+    },
+    getInfo() {
+      return { usbVendorId: 0x0483, usbProductId: 0x5739 };
+    },
+  };
+}
+
 export default function Home() {
   const [gloveModel, setGloveModel] = useState<GloveModel>("moxian");
   const [values, setValues] = useState(() => emptyValues("moxian"));
@@ -255,17 +313,35 @@ export default function Home() {
   }
 
   async function connect() {
-    if (!navigator.serial) {
-      setStatus("当前浏览器不支持串口，请使用最新版 Chrome 或 Edge");
-      return;
-    }
+    // snap 版 Firefox 即使实现了 navigator.serial 也被沙箱挡住看不到设备，
+    // 因此 Firefox 一律直接走本地串口桥。
+    const isFirefox = typeof navigator !== "undefined" && /Firefox/i.test(navigator.userAgent);
+    let useBridge = !navigator.serial || isFirefox;
     setConnecting(true);
-    setStatus(`正在选择${spec.shortLabel}设备…`);
+    setStatus(useBridge ? `使用本地串口桥连接${spec.shortLabel}…` : `正在选择${spec.shortLabel}设备…`);
     try {
-      const requestOptions = gloveModel === "moxian"
-        ? { filters: [{ usbVendorId: 0x0483, usbProductId: 0x5740 }] }
-        : undefined;
-      const port = await navigator.serial.requestPort(requestOptions);
+      let port: SerialPortLike;
+      if (useBridge) {
+        port = createBridgePort();
+      } else {
+        const requestOptions = gloveModel === "moxian"
+          ? {
+              filters: [
+                { usbVendorId: 0x0483, usbProductId: 0x5739 },
+                { usbVendorId: 0x0483, usbProductId: 0x5740 },
+              ],
+            }
+          : undefined;
+        try {
+          port = await navigator.serial!.requestPort(requestOptions);
+        } catch (pickError: unknown) {
+          // 选择器里没有设备或被取消时，回退到本地串口桥再试一次。
+          if (!(pickError instanceof DOMException && pickError.name === "NotFoundError")) throw pickError;
+          useBridge = true;
+          setStatus(`选择器中无可用设备，改用本地串口桥连接${spec.shortLabel}…`);
+          port = createBridgePort();
+        }
+      }
       await port.open({ baudRate: spec.baudRate, bufferSize: 1024 * 1024 });
       if (port.setSignals) {
         try {
@@ -287,7 +363,7 @@ export default function Home() {
           setStatus(`${spec.label}已连接 · 尚未收到原始字节，请确认手套已上电并使用数据线`);
         }
       }, 1800);
-      setStatus(`${spec.label}已连接 · ${runningOnLinux() ? "Linux / " : ""}USB Serial`);
+      setStatus(`${spec.label}已连接 · ${runningOnLinux() ? "Linux / " : ""}${useBridge ? "WS 串口桥" : "USB Serial"}`);
       void readLoop(port, gloveModel).catch((error: unknown) => {
         if (keepReadingRef.current) setStatus(serialErrorMessage(error, "读取中断"));
         setConnected(false);
